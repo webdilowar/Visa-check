@@ -3,7 +3,7 @@ name: Build Debug APK
 on:
   push:
     branches: [ main ]
-  workflow_dispatch: # চাইলে ম্যানুয়ালিও রান করা যাবে
+  workflow_dispatch:
 
 jobs:
   build:
