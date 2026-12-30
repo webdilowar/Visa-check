@@ -86,19 +86,24 @@ Output: `app/build/outputs/apk/release/app-release.apk`
 
 ## Building with GitHub Actions
 
-Push to `main` (or trigger manually from the **Actions** tab) to run `.github/workflows/build.yml`. The workflow uses `gradle/gradle-build-action@v3` to execute `./gradlew assembleRelease` and uploads `VisaAutoFill-release-apk` via `actions/upload-artifact@v4`.
+Push to `main` (or trigger manually from the **Actions** tab) to run `.github/workflows/build.yml`. The workflow:
 
-To sign the release APK with your own key in GitHub Actions, add these repository secrets under **Settings → Secrets and variables → Actions**:
+1. Uses `ubuntu-latest` with Temurin **JDK 17** and accepts Android SDK licenses.
+2. Normalizes `gradlew` line endings (LF) and ensures it is executable.
+3. Decodes `debug.keystore.base64` into `debug.keystore` (or generates a fallback Android debug keystore).
+4. Runs `./gradlew assembleDebug --stacktrace --no-daemon` (with automatic `gradle wrapper` regeneration fallback if the wrapper jar is missing or fails).
+5. Uploads `app/build/outputs/apk/debug/app-debug.apk` as artifact **`VisaCheck-Debug-APK`**.
 
-| Secret | Description |
-| --- | --- |
-| `KEYSTORE_BASE64` | Base64-encoded `.jks` keystore containing alias `upload` |
-| `STORE_PASSWORD` | Keystore password |
-| `KEY_PASSWORD` | Key password |
-
-Encode your keystore with:
+### Push commands
 ```bash
-base64 -w 0 my-upload-key.jks
+git rm -r --cached public/assets/aistudio 2>/dev/null || true
+git add .gitattributes .gitignore .github/workflows/build.yml README.md gradlew gradle/wrapper/
+git commit -m "fix: clean ASCII GitHub Actions debug APK build workflow"
+git push origin main
 ```
 
-If secrets are not yet configured, the workflow generates a temporary CI-only keystore so release build verification still completes (do not publish CI-signed builds to app stores).
+After the workflow finishes with a green checkmark, open **Actions → Build Debug APK → latest run → Artifacts → `VisaCheck-Debug-APK`**, unzip the download, and install `app-debug.apk` on your Android phone.
+
+> **Note on `.env.example`:** It contains only commented placeholders and is kept because `app/build.gradle.kts` references it in `secrets { defaultPropertiesFileName = ".env.example" }`. `public/` is ignored in `.gitignore`.
+> **Note on SDK versions:** `compileSdk 37` / `targetSdk 37` and AGP `9.1.1` are kept as pinned in `gradle/libs.versions.toml` because the bundled AndroidX/Compose dependencies require API 36+.
+

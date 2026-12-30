@@ -16,4 +16,8 @@
 local.properties
 .env
 debug.keystore
+my-upload-key.jks
 .android-preview/
+.build-outputs/
+# Stray AI Studio web/attachment assets not used by Android Gradle build
+/public/
